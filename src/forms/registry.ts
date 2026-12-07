@@ -1,5 +1,5 @@
 import layouts from "./layouts.json";
-import { FormDefinition, FormId, FormLayout } from "./types";
+import { FormDefinition, FormGroup, FormId, FormLayout } from "./types";
 
 // The MCCOD (ICD-11 certification) program — shared with the legacy flow.
 export const MCCOD_PROGRAM = "vf8dN49jprI";
@@ -8,6 +8,35 @@ export const CASE_NUMBER_DE = "ZKBE8Xm9DJG";
 export const LINKED_DE = "ZkNDFfFSTYg";
 
 const l = layouts as unknown as Record<FormId, FormLayout>;
+
+// A group drawn as side-by-side columns keeps its fields in `columns`. Mirror
+// them into `fields` so skip logic, validation and save see every field.
+for (const layout of Object.values(l)) {
+  for (const section of layout) {
+    for (const group of section.groups) {
+      if (group.columns && group.columns.length) {
+        group.fields = group.columns.reduce<FormGroup["fields"]>((all, column) => all.concat(column.fields), []);
+      }
+    }
+  }
+}
+
+export const CERTIFICATE_PLACE_OF_DEATH = "xNCSFrgdUgi";
+const perinatalCertificationIndex = l.pdr.findIndex((section) => section.title.startsWith("CERTIFIED CAUSE OF DEATH"));
+if (perinatalCertificationIndex >= 0) {
+  l.pdr.splice(perinatalCertificationIndex, 0, {
+    title: "ICD-11 certificate details",
+    groups: [{
+      label: null,
+      fields: [
+        { de: "ZYKmQ9GPOaF", label: "Name of the deceased" },
+        { de: "q7e7FOXKnOf", label: "Age at death (completed years)" },
+        { de: CERTIFICATE_PLACE_OF_DEATH, label: "Place of death", hint: "Required to save the ICD-11 certificate." },
+        { de: "twVlVWM3ffz", label: "Certificate approval" },
+      ],
+    }],
+  });
+}
 
 // The "Certified Cause of Death" free-text cause fields are upgraded to WHO
 // ICD-11 search fields so each review (maternal, perinatal, child) can certify
@@ -121,7 +150,7 @@ export const formDefinitions: Record<FormId, FormDefinition> = {
     listColumns: [
       { key: "case", title: "Case number", de: CASE_NUMBER_DE },
       { key: "mother", title: "Mother's initials", de: "xpJgWYFpvht" },
-      { key: "district", title: "District", de: "u44XP9fZweA" },
+      { key: "district", title: "District", de: "t5nTEmlScSt" },
       { key: "date", title: "Event date", type: "date", width: 130 },
       { key: "lastUpdated", title: "Last updated", type: "datetime", width: 160 },
       { key: "status", title: "Status", type: "status", de: LINKED_DE, width: 120 },
@@ -146,6 +175,7 @@ export const formDefinitions: Record<FormId, FormDefinition> = {
       { key: "sex", title: "Sex", de: "Hq6GGFTlHHj" },
       { key: "district", title: "District", de: "xv0FATnFVms" },
       { key: "date", title: "Event date", type: "date", width: 130 },
+      { key: "reviewStatus", title: "Review status", type: "reviewStatus", width: 140 },
       { key: "lastUpdated", title: "Last updated", type: "datetime", width: 160 },
     ],
     layout: l.cdr,
@@ -174,6 +204,53 @@ export const formDefinitions: Record<FormId, FormDefinition> = {
     // The MCCOD form *is* the certification, so it has no separate ICD prefix
     // and no "certify" hand-off; it computes the underlying cause via WHO DORIS.
     isMccod: true,
+  },
+  mdn: {
+    id: "mdn",
+    title: "Maternal Death Notification",
+    subtitle: "HMIS MCH 004 — notify a maternal death",
+    color: "linear-gradient(135deg, #9d174d 0%, #6b1035 100%)",
+    accent: "#9d174d",
+    icon: "maternal",
+    program: "ZJRDIb1joXP",
+    programStage: "vdKfzGrAVXa",
+    caseNumberField: CASE_NUMBER_DE,
+    caseCode: "004",
+    nameField: "HCbRydAAt1T",
+    ninField: "j9euMjl5QGc",
+    listColumns: [
+      { key: "case", title: "Case number", de: CASE_NUMBER_DE },
+      { key: "name", title: "Deceased", de: "HCbRydAAt1T" },
+      { key: "ip", title: "IP number", de: "YNXzLwM2R6p" },
+      { key: "district", title: "District", de: "MwBfsz2pc0j" },
+      { key: "age", title: "Age", de: "rXcIphzS2GV", align: "right" },
+      { key: "date", title: "Event date", type: "date", width: 130 },
+      { key: "lastUpdated", title: "Last updated", type: "datetime", width: 160 },
+    ],
+    layout: l.mdn,
+  },
+  pdn: {
+    id: "pdn",
+    title: "Perinatal Death Notification",
+    subtitle: "HMIS MCH 019 — notify a perinatal death",
+    color: "linear-gradient(135deg, #047857 0%, #065f46 100%)",
+    accent: "#047857",
+    icon: "perinatal",
+    program: "gMC8hUMD4Zi",
+    programStage: "XO582jJT6aP",
+    caseNumberField: "uSXwOjWCZs1",
+    caseCode: "019",
+    nameField: "ARHfUa6Z9qs",
+    listColumns: [
+      { key: "case", title: "Case number", de: "uSXwOjWCZs1" },
+      { key: "name", title: "Deceased / Mother", de: "ARHfUa6Z9qs" },
+      { key: "ip", title: "IP number", de: "XYcqirdNu2m" },
+      { key: "district", title: "District", de: "ro2ycn9f2UP" },
+      { key: "type", title: "Type", de: "gBhV2LXen0l" },
+      { key: "date", title: "Event date", type: "date", width: 130 },
+      { key: "lastUpdated", title: "Last updated", type: "datetime", width: 160 },
+    ],
+    layout: l.pdn,
   },
 };
 
